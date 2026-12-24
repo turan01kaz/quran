@@ -43,6 +43,9 @@ details input{width:64px}
 body.playing{padding-bottom:80px}
 .card.now{outline:3px solid #0f6b4a}
 body.dark details,body.dark select{background:#22221f;color:#eee}
+.saved{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.saved .chip{background:#e8f5ee;border-color:#0f6b4a;font-weight:600}
+.saved .del{color:#c00;margin-left:4px;cursor:pointer;font-weight:700}
 #status{text-align:center;color:#888;font-size:13px}
 .suggest{background:#fff8c5;padding:10px 14px;border-radius:12px;text-align:center;margin:10px 0}
 .langbar{position:sticky;top:0;background:#f7f5ef;padding:8px 0;z-index:20;border-bottom:1px solid #e0ddd5}
@@ -68,7 +71,6 @@ body.dark .mini.off{background:#444 !important;color:#999 !important}
 <body>
 <div class="topbar"><span style="font-size:14px;color:#888">Quran Search</span><div style="display:flex;gap:6px"><button onclick="changeArSize(-2)">A-</button><button onclick="changeArSize(2)">A+</button><button id="darkBtn" onclick="toggleDark()">🌙</button></div></div>
 <h1>📖 Поиск аятов Корана</h1>
-<p class="sub">🇸🇦 🇷🇺 🇰🇿 • Каждый язык открывается и сворачивается отдельно</p>
 <p id="status">Загружаю Коран... первый раз нужен интернет</p>
 <div class="search-top">
   <button id="mic">🎤</button>
@@ -87,6 +89,8 @@ body.dark .mini.off{background:#444 !important;color:#999 !important}
     <button id="hideBtnsBtn" class="mini" onclick="toggleHideBtns()" style="background:#666">🔽</button>
   </div>
 </div>
+<div class="tools" style="margin:6px 0 0 0"><button onclick="saveCurrentSearch()" style="background:#0f6b4a">💾 Сохранить поиск</button></div>
+<div id="savedWrap"></div>
 <details id="panelBox"><summary>🎧 Чтение, чтец, таймер, заучивание</summary>
 <div class="tools">Чтец <select id="reciter"><option value="ar.alafasy">Алафаси</option><option value="ar.husary">Хусари</option><option value="ar.minshawi">Миншави</option><option value="ar.abdurrahmaansudais">Судайс</option><option value="ar.shaatree">Шатри</option></select>
 Таймер сна <select id="sleep"><option value="0">выкл</option><option value="15">15 мин</option><option value="30">30 мин</option><option value="60">60 мин</option><option value="90">1,5 часа</option><option value="120">2 часа</option></select></div>
@@ -98,6 +102,7 @@ body.dark .mini.off{background:#444 !important;color:#999 !important}
 <div class="tools"><button id="favBtn">⭐</button></div>
 <div class="tools" id="hist"></div>
 <div id="out"><p style="text-align:center;color:#999;padding:30px 0">Напиши слово 👆<br>Например: терпение / шыдамдылық</p></div>
+<p id="visits" hidden style="text-align:center;color:#888;font-size:13px;margin:4px 0"></p>
 <script>
 let DATA=[];
 let SHOW={ar:true,ru:true,kz:true};
@@ -221,6 +226,12 @@ async function run(){
 }
 function start(list,times=1,only=null){ if(!list.length) return; queue=list; pos=0; loops=times; fixed=only; run(); }
 function step(n){ pos=Math.max(0,Math.min(queue.length-1,pos+n)); run(); }
+let CURRENT_SEARCH=null;
+function getSavedSearches(){try{return JSON.parse(localStorage.getItem('quran_saved_searches_v1'))||[];}catch(e){return [];}}
+function drawSavedSearches(){let list=getSavedSearches();let w=document.getElementById('savedWrap');if(!list.length){w.innerHTML='';return;}w.innerHTML='<div style="font-size:13px;color:#777;margin:10px 0 4px">💾 Мои поиски — нажми, чтобы открыть готовые аяты:</div><div class="saved">'+list.map((s,i)=>`<div class="chip" onclick="openSavedSearch(${i})">📂 ${esc(s.name)} (${s.ids.length}) <span class="del" onclick="event.stopPropagation();deleteSavedSearch(${i})">❌</span></div>`).join('')+'</div>';}
+function saveCurrentSearch(){if(!CURRENT_SEARCH||!CURRENT_SEARCH.ids.length){alert('Сначала найди аяты, потом сохраняй');return;}let def=CURRENT_SEARCH.q||'';let name=prompt('Как назвать этот поиск? Например: Для невесты',def);if(name===null)return;name=(name||def).trim()||def;let list=getSavedSearches();let old=list.findIndex(s=>s.name===name);let item={name:name,q:CURRENT_SEARCH.q,ids:CURRENT_SEARCH.ids.slice(),date:new Date().toISOString().slice(0,10)};if(old>=0)list[old]=item;else list.unshift(item);if(!save('quran_saved_searches_v1',list.slice(0,20))){alert('Не хватило памяти, не сохранено');return;}drawSavedSearches();alert('✅ Сохранено: '+name+' ('+item.ids.length+' аятов)');}
+function openSavedSearch(i){let list=getSavedSearches();let s=list[i];if(!s||!DATA.length)return;document.getElementById('q').value=s.q||s.name;query=parse(s.q||s.name);autoTranslateToArabic(s.q||s.name);let items=s.ids.map(id=>DATA.find(d=>d.global===id)).filter(Boolean);CURRENT_SEARCH={q:s.q,ids:s.ids.slice()};render([['📂 '+s.name,items]],'');window.scrollTo({top:0,behavior:'smooth'});}
+function deleteSavedSearch(i){if(!confirm('Удалить этот сохранённый поиск?'))return;let list=getSavedSearches();list.splice(i,1);localStorage.setItem('quran_saved_searches_v1',JSON.stringify(list));drawSavedSearches();}
 function setupPlayer(){
   const $=i=>document.getElementById(i);
   $('sura').innerHTML=SURA.slice(1).map((n,i)=>`<option value="${i+1}">${i+1}. ${n}</option>`).join('');
@@ -467,6 +478,7 @@ function search(q){
   }
   if(DATA.length){save('quran_hist_v1',[q,...read('quran_hist_v1').filter(x=>x!==q)].slice(0,5));drawTools();}
   render(groups,DATA.length?'':'Коран ещё загружается, попробуй через несколько секунд');
+  CURRENT_SEARCH=shown.length&&DATA.length?{q,ids:shown.flatMap(g=>g[1].map(d=>d.global))}:null;
 }
 function highlight(text){
   if(!text) return '';
@@ -549,10 +561,30 @@ document.getElementById('go').onclick=()=>search(document.getElementById('q').va
 document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')search(e.target.value)});
 document.getElementById('mic').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){alert('Голос в Chrome на Android');return;} let r=new SR(); r.lang='ru-RU'; r.onresult=e=>{let t=e.results[0][0].transcript; document.getElementById('q').value=t; search(t);}; r.start();};
 setupPlayer();
+drawSavedSearches();
 ['panelBox','topicsBox'].forEach(id=>{
   const box=document.getElementById(id), key='quran_open_'+id;
   try{let v=localStorage.getItem(key); if(v!==null) box.open=v==='1';}catch(e){}
   box.addEventListener('toggle',()=>{try{localStorage.setItem(key,box.open?'1':'0');}catch(e){}});
 });
 load();
-</script></body></html>
+</script><script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// Адрес базы: Firebase → Realtime Database → вкладка Data
+const databaseURL = "https://quran-777-default-rtdb.firebaseio.com";
+
+const el = document.getElementById('visits');
+try {
+  const db = getDatabase(initializeApp({ databaseURL, projectId: "quran-777" }));
+  const r = ref(db, 'stats/visits');
+  await set(r, increment(1));
+  el.textContent = '👥 Зашли на сайт: ' + (await get(r)).val() + ' раз';
+} catch (e) {
+  console.error(e);
+  el.textContent = '👥 Зашли на сайт: —';
+}
+el.hidden = false;
+</script>
+</body></html>
