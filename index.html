@@ -9,11 +9,10 @@
 *{box-sizing:border-box}body{font-family:system-ui;max-width:760px;margin:0 auto;padding:16px;background:#f7f5ef;color:#1a1a1a}
 h1{text-align:center;font-size:23px;margin:8px 0 4px}
 .sub{text-align:center;color:#777;font-size:14px}
-.search-top{display:flex;gap:8px;margin-bottom:8px}
-.search-top button{flex:1;padding:14px;font-size:16px;font-weight:700}
-.search-top #mic{background:#fff;color:#0f6b4a;border:1px solid #0f6b4a}
 .search{position:sticky;top:0;background:#f7f5ef;padding:0 0 10px 0;z-index:10}
-input{width:100%;padding:16px;border:1px solid #ddd;border-radius:14px;font-size:17px;background:#fff;color:#111}
+input{width:100%;padding:16px;border:3px solid #FFD400;border-radius:14px;font-size:17px;background:#fff;color:#111;box-shadow:0 0 0 3px #FFF59D,0 4px 14px rgba(255,212,0,.45);outline:none}
+input:focus{border-color:#FFC400;box-shadow:0 0 0 4px #FFEB3B,0 0 18px rgba(255,200,0,.7)}
+input::placeholder{color:#999}
 button{border:0;border-radius:14px;background:#0f6b4a;color:#fff;padding:0 18px;font-size:18px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{background:#fff;border:1px solid #e0ddd5;padding:8px 13px;border-radius:999px;font-size:14px;cursor:pointer;color:#111}
@@ -31,6 +30,8 @@ mark{background:#ffe95e;padding:0 3px;border-radius:4px;color:#111}
 .mini{min-width:44px !important;padding:9px 10px !important;font-weight:700}
 .mini.off{opacity:.35;background:#ddd !important;color:#888 !important}
 .mini.on{background:#0f6b4a !important;color:#fff !important}
+.mini.big{padding:13px 18px !important;font-size:17px !important;border:2px solid #FFD400 !important;border-radius:14px !important;min-width:58px}
+.mini.big.on{border-color:#FFC400 !important;box-shadow:0 0 0 3px #FFF59D}
 .hist{font-size:13px;color:#777}
 h2{font-size:15px;color:#555;margin:18px 0 0}
 .row button.on{background:#fff0b3}
@@ -56,7 +57,6 @@ body.dark{background:#141412;color:#eee}
 body.dark .search,body.dark .langbar{background:#141412}
 body.dark input,body.dark .chip,body.dark .card{background:#22221f;color:#eee;border-color:#333}
 body.dark .chip{color:#eee}
-body.dark .search-top #mic{background:#333;color:#fff;border-color:#555}
 body.dark .row button,body.dark .row a{background:#33332f;color:#eee}
 body.dark .row button.on{background:#4a4310}
 body.dark h2{color:#aaa}
@@ -72,16 +72,19 @@ body.dark .mini.off{background:#444 !important;color:#999 !important}
 <div class="topbar"><span style="font-size:14px;color:#888">Quran Search</span><div style="display:flex;gap:6px"><button onclick="changeArSize(-2)">A-</button><button onclick="changeArSize(2)">A+</button><button id="darkBtn" onclick="toggleDark()">🌙</button></div></div>
 <h1>📖 Поиск аятов Корана</h1>
 <p id="status">Загружаю Коран... первый раз нужен интернет</p>
-<div class="search-top">
-  <button id="mic">🎤</button>
-  <button id="go">🔍</button>
-</div>
 <div class="search">
-  <input id="q" placeholder="терпение, шыдамдылық, прощение, 2:153">
-  <div class="tools" style="margin:8px 0 0 0">
-    <button id="modeExact" class="mini" onclick="setMode(true)">🎯 Точный</button>
-    <button id="modeFuzzy" class="mini on" onclick="setMode(false)">≈ Примерный</button>
-  </div>
+  <input id="q" placeholder="Введите слово или аят...">
+</div>
+<div class="tools" style="justify-content:flex-end;gap:10px;margin:10px 0 4px">
+  <button id="modeExact" class="mini big" onclick="setMode(true)">🎯 Точный</button>
+  <button id="modeFuzzy" class="mini big" onclick="setMode(false)">≈ Примерный</button>
+  <button id="mic" class="mini big" style="background:#FFD400;color:#111;border-color:#FFC400">🎤</button>
+</div>
+<div class="tools" style="justify-content:flex-end;gap:10px;margin:0 0 8px">
+  <button id="micAuto" class="mini big" onclick="setMicLang('auto')">🌍 Авто</button>
+  <button id="micRu" class="mini big" onclick="setMicLang('ru')">🇷🇺 RU</button>
+  <button id="micKz" class="mini big" onclick="setMicLang('kz')">🇰🇿 KZ</button>
+  <button id="micAr" class="mini big" onclick="setMicLang('ar')">🇸🇦 AR</button>
 </div>
 <div class="langbar" id="langTools">
   <div class="tools" style="margin:0">
@@ -115,65 +118,246 @@ let ONLY_TEXT=false;
 let EXACT = localStorage.getItem('quran_exact')==='1';
 function setMode(v){
   EXACT=v;
-  try{localStorage.setItem('quran_exact', v?'1':'0');}catch(e){}
-  document.getElementById('modeExact').className='mini '+(v?'on':'off');
-  document.getElementById('modeFuzzy').className='mini '+(!v?'on':'off');
+  localStorage.setItem('quran_exact', v?'1':'0');
+  document.getElementById('modeExact').className='mini big '+(v?'on':'off');
+  document.getElementById('modeFuzzy').className='mini big '+(!v?'on':'off');
   let q=document.getElementById('q').value.trim();
-  if(q && DATA.length) search(q);
+  if(q) search(q);
 }
 const SURA=["","Аль-Фатиха","Аль-Бакара","Али Имран","Ан-Ниса","Аль-Маида","Аль-Анам","Аль-Араф","Аль-Анфаль","Ат-Тауба","Йунус","Худ","Йусуф","Ар-Рад","Ибрахим","Аль-Хиджр","Ан-Нахль","Аль-Исра","Аль-Кахф","Марьям","Та Ха","Аль-Анбийа","Аль-Хадж","Аль-Муминун","Ан-Нур","Аль-Фуркан","Аш-Шуара","Ан-Намль","Аль-Касас","Аль-Анкабут","Ар-Рум","Лукман","Ас-Саджда","Аль-Ахзаб","Саба","Фатыр","Йа Син","Ас-Саффат","Сад","Аз-Зумар","Гафир","Фуссылат","Аш-Шура","Аз-Зухруф","Ад-Духан","Аль-Джасийа","Аль-Ахкаф","Мухаммад","Аль-Фатх","Аль-Худжурат","Каф","Аз-Зарийат","Ат-Тур","Ан-Наджм","Аль-Камар","Ар-Рахман","Аль-Вакиа","Аль-Хадид","Аль-Муджадала","Аль-Хашр","Аль-Мумтахана","Ас-Сафф","Аль-Джумуа","Аль-Мунафикун","Ат-Тагабун","Ат-Талак","Ат-Тахрим","Аль-Мульк","Аль-Калам","Аль-Хакка","Аль-Мааридж","Нух","Аль-Джинн","Аль-Муззаммиль","Аль-Муддассир","Аль-Кийама","Аль-Инсан","Аль-Мурсалат","Ан-Наба","Ан-Назиат","Абаса","Ат-Таквир","Аль-Инфитар","Аль-Мутаффифин","Аль-Иншикак","Аль-Бурудж","Ат-Тарик","Аль-Аля","Аль-Гашийа","Аль-Фаджр","Аль-Балад","Аш-Шамс","Аль-Лейл","Ад-Духа","Аш-Шарх","Ат-Тин","Аль-Аляк","Аль-Кадр","Аль-Баййина","Аз-Зальзаля","Аль-Адийат","Аль-Кария","Ат-Такасур","Аль-Аср","Аль-Хумаза","Аль-Филь","Курайш","Аль-Маун","Аль-Каусар","Аль-Кафирун","Ан-Наср","Аль-Масад","Аль-Ихлас","Аль-Фаляк","Ан-Нас"];
-function applyArSize(){let s=parseInt(localStorage.getItem('quran_ar_size')||'26');document.documentElement.style.setProperty('--ar-size',s+'px');}
-function changeArSize(d){let s=parseInt(localStorage.getItem('quran_ar_size')||'26');s=Math.max(18,Math.min(44,s+d));localStorage.setItem('quran_ar_size',String(s));applyArSize();}
+function applyArSize(){
+  let s = parseInt(localStorage.getItem('quran_ar_size')||'26');
+  document.documentElement.style.setProperty('--ar-size', s+'px');
+}
+function changeArSize(d){
+  let s = parseInt(localStorage.getItem('quran_ar_size')||'26');
+  s = Math.max(18, Math.min(44, s+d));
+  localStorage.setItem('quran_ar_size', String(s));
+  applyArSize();
+}
 applyArSize();
-function applyDark(){let isDark=localStorage.getItem('quran_dark')==='1';document.body.classList.toggle('dark',isDark);document.getElementById('darkBtn').textContent=isDark?'☀️':'🌙';}
-function toggleDark(){let isDark=localStorage.getItem('quran_dark')==='1';localStorage.setItem('quran_dark',isDark?'0':'1');applyDark();}
+function applyDark(){
+  let isDark = localStorage.getItem('quran_dark')==='1';
+  document.body.classList.toggle('dark', isDark);
+  document.getElementById('darkBtn').textContent = isDark ? '☀️' : '🌙';
+}
+function toggleDark(){
+  let isDark = localStorage.getItem('quran_dark')==='1';
+  localStorage.setItem('quran_dark', isDark ? '0' : '1');
+  applyDark();
+}
 applyDark();
-function toggleHideBtns(){HIDE_BTNS=!HIDE_BTNS;document.getElementById('hideBtnsBtn').textContent=HIDE_BTNS?'🔼':'🔽';document.querySelectorAll('.card .row').forEach(r=>{r.style.display=HIDE_BTNS?'none':'flex';});try{localStorage.setItem('quran_hide_btns',HIDE_BTNS?'1':'0');}catch(e){}if(HIDE_BTNS&&ONLY_TEXT){ONLY_TEXT=false;document.body.classList.remove('only-text');document.getElementById('onlyTextBtn').textContent='📖';}}
-function applyHideBtns(){if(localStorage.getItem('quran_hide_btns')==='1'){HIDE_BTNS=true;document.getElementById('hideBtnsBtn').textContent='🔼';}}
-function toggleOnlyText(){ONLY_TEXT=!ONLY_TEXT;document.body.classList.toggle('only-text',ONLY_TEXT);document.getElementById('onlyTextBtn').textContent=ONLY_TEXT?'🔙':'📖';try{localStorage.setItem('quran_only_text',ONLY_TEXT?'1':'0');if(ONLY_TEXT)localStorage.setItem('quran_hide_btns','0');}catch(e){}if(ONLY_TEXT){HIDE_BTNS=false;document.getElementById('hideBtnsBtn').textContent='🔽';document.querySelectorAll('.card .row').forEach(r=>{r.style.display='';});}}
-function applyOnlyText(){if(localStorage.getItem('quran_only_text')==='1'){ONLY_TEXT=true;document.body.classList.add('only-text');document.getElementById('onlyTextBtn').textContent='🔙';}}
-applyHideBtns();applyOnlyText();
+function toggleHideBtns(){
+  HIDE_BTNS = !HIDE_BTNS;
+  document.getElementById('hideBtnsBtn').textContent = HIDE_BTNS ? '🔼' : '🔽';
+  document.querySelectorAll('.card .row').forEach(r=>{ r.style.display = HIDE_BTNS ? 'none' : 'flex'; });
+  try{localStorage.setItem('quran_hide_btns', HIDE_BTNS?'1':'0');}catch(e){}
+  if(HIDE_BTNS && ONLY_TEXT){ ONLY_TEXT=false; document.body.classList.remove('only-text'); document.getElementById('onlyTextBtn').textContent='📖'; }
+}
+function applyHideBtns(){
+  let v = localStorage.getItem('quran_hide_btns')==='1';
+  if(v){ HIDE_BTNS=true; document.getElementById('hideBtnsBtn').textContent='🔼'; }
+}
+function toggleOnlyText(){
+  ONLY_TEXT = !ONLY_TEXT;
+  document.body.classList.toggle('only-text', ONLY_TEXT);
+  document.getElementById('onlyTextBtn').textContent = ONLY_TEXT ? '🔙' : '📖';
+  try{localStorage.setItem('quran_only_text', ONLY_TEXT?'1':'0'); if(ONLY_TEXT) localStorage.setItem('quran_hide_btns','0');}catch(e){}
+  if(ONLY_TEXT){ HIDE_BTNS=false; document.getElementById('hideBtnsBtn').textContent='🔽'; document.querySelectorAll('.card .row').forEach(r=>{r.style.display='';}); }
+}
+function applyOnlyText(){
+  if(localStorage.getItem('quran_only_text')==='1'){ ONLY_TEXT=true; document.body.classList.add('only-text'); document.getElementById('onlyTextBtn').textContent='🔙'; }
+}
+applyHideBtns(); applyOnlyText();
 const AUDIO={ar:'ar.alafasy',ru:'ru.kuliev-audio',kz:'kk.khalifahaltai-audio'};
 const player=new Audio();
-let playId=0,queue=[],pos=0,loops=1,paused=false,fixed=null,sleepTimer=0;
-function stopSound(){playId++;player.pause();if(window.speechSynthesis)speechSynthesis.cancel();}
-function stopSpeak(){stopSound();queue=[];showBar(false);}
-function playUrl(url){return new Promise(res=>{player.onended=()=>res(true);player.onerror=()=>res(false);player.src=url;player.play().catch(()=>res(false));});}
-function speakText(text,lang){return new Promise(res=>{if(!text||!window.speechSynthesis)return res(false);let voices=speechSynthesis.getVoices(),v=voices.find(x=>x.lang.toLowerCase().startsWith(lang));if(voices.length&&!v)return res(false);let u=new SpeechSynthesisUtterance(text);u.lang=v?v.lang:lang;if(v)u.voice=v;u.rate=0.9;u.onend=()=>res(true);u.onerror=()=>res(false);speechSynthesis.speak(u);});}
-async function playOne(d,langs,id){let any=false;for(const l of langs){if(l==='kz'&&!d.kz)continue;let ok=false;for(const rate of[128,64,192,48]){ok=await playUrl(`https://cdn.islamic.network/quran/audio/${rate}/${AUDIO[l]}/${d.global}.mp3`);if(id!==playId)return false;if(ok)break;}if(!ok&&l!=='ar')ok=await speakText(d[l],l==='kz'?'kk':'ru');if(id!==playId)return false;if(!ok)document.getElementById('status').textContent='⚠️ Не удалось включить озвучку: '+l.toUpperCase();any=any||ok;}return any;}
-function showBar(on){document.getElementById('bar').style.display=on?'flex':'none';document.body.classList.toggle('playing',on);}
-function markNow(d){const find=()=>document.querySelector(`.row[data-id="${d.global}"]`);if(!find()){let i=shown.flatMap(g=>g[1]).indexOf(d);if(i<0){query=null;render([['Сура '+d.s+' «'+SURA[d.s]+'»',DATA.filter(x=>x.s===d.s)]]);i=shown[0][1].indexOf(d);}if(i>=limit){limit=i+50;draw();}}document.querySelectorAll('.card.now').forEach(c=>c.classList.remove('now'));let row=find();if(row){row.parentElement.classList.add('now');row.parentElement.scrollIntoView({behavior:'smooth',block:'start'});}document.getElementById('now').textContent=d.s+':'+d.a;}
-async function run(){stopSound();const id=playId;paused=false;document.getElementById('pause').textContent='⏸';showBar(true);while(pos<queue.length){const d=queue[pos],langs=fixed||['ar','ru','kz'].filter(l=>SHOW[l]);if(!langs.length){alert('Открой хотя бы один язык: AR, RU или KZ');break;}markNow(d);if(queue.length>1)save('quran_last',d.global);const ok=await playOne(d,langs,id);if(id!==playId)return;if(!ok)break;pos++;if(pos>=queue.length&&loops>1){loops--;pos=0;}}stopSpeak();}
-function start(list,times=1,only=null){if(!list.length)return;queue=list;pos=0;loops=times;fixed=only;run();}
-function step(n){pos=Math.max(0,Math.min(queue.length-1,pos+n));run();}
+let playId=0, queue=[], pos=0, loops=1, paused=false, fixed=null, sleepTimer=0;
+function stopSound(){ playId++; player.pause(); if(window.speechSynthesis) speechSynthesis.cancel(); }
+function stopSpeak(){ stopSound(); queue=[]; showBar(false); }
+function playUrl(url){
+  return new Promise(res=>{
+    player.onended=()=>res(true); player.onerror=()=>res(false);
+    player.src=url; player.play().catch(()=>res(false));
+  });
+}
+function speakText(text,lang){
+  return new Promise(res=>{
+    if(!text||!window.speechSynthesis) return res(false);
+    let voices=speechSynthesis.getVoices(), v=voices.find(x=>x.lang.toLowerCase().startsWith(lang));
+    if(voices.length&&!v) return res(false);
+    let u=new SpeechSynthesisUtterance(text); u.lang=v?v.lang:lang; if(v) u.voice=v; u.rate=0.9;
+    u.onend=()=>res(true); u.onerror=()=>res(false);
+    speechSynthesis.speak(u);
+  });
+}
+async function playOne(d,langs,id){
+  let any=false;
+  for(const l of langs){
+    if(l==='kz'&&!d.kz) continue;
+    let ok=false;
+    for(const rate of [128,64,192,48]){
+      ok=await playUrl(`https://cdn.islamic.network/quran/audio/${rate}/${AUDIO[l]}/${d.global}.mp3`);
+      if(id!==playId) return false;
+      if(ok) break;
+    }
+    if(!ok&&l!=='ar') ok=await speakText(d[l],l==='kz'?'kk':'ru');
+    if(id!==playId) return false;
+    if(!ok) document.getElementById('status').textContent='⚠️ Не удалось включить озвучку: '+l.toUpperCase();
+    any=any||ok;
+  }
+  return any;
+}
+function showBar(on){ document.getElementById('bar').style.display=on?'flex':'none'; document.body.classList.toggle('playing',on); }
+function markNow(d){
+  const find=()=>document.querySelector(`.row[data-id="${d.global}"]`);
+  if(!find()){
+    let i=shown.flatMap(g=>g[1]).indexOf(d);
+    if(i<0){ query=null; render([['Сура '+d.s+' «'+SURA[d.s]+'»',DATA.filter(x=>x.s===d.s)]]); i=shown[0][1].indexOf(d); }
+    if(i>=limit){ limit=i+50; draw(); }
+  }
+  document.querySelectorAll('.card.now').forEach(c=>c.classList.remove('now'));
+  let row=find(); if(row){ row.parentElement.classList.add('now'); row.parentElement.scrollIntoView({behavior:'smooth',block:'start'}); }
+  document.getElementById('now').textContent=d.s+':'+d.a;
+}
+async function run(){
+  stopSound(); const id=playId; paused=false;
+  document.getElementById('pause').textContent='⏸'; showBar(true);
+  while(pos<queue.length){
+    const d=queue[pos], langs=fixed||['ar','ru','kz'].filter(l=>SHOW[l]);
+    if(!langs.length){ alert('Открой хотя бы один язык: AR, RU или KZ'); break; }
+    markNow(d);
+    if(queue.length>1) save('quran_last',d.global);
+    const ok=await playOne(d,langs,id);
+    if(id!==playId) return;
+    if(!ok) break;
+    pos++;
+    if(pos>=queue.length&&loops>1){ loops--; pos=0; }
+  }
+  stopSpeak();
+}
+function start(list,times=1,only=null){ if(!list.length) return; queue=list; pos=0; loops=times; fixed=only; run(); }
+function step(n){ pos=Math.max(0,Math.min(queue.length-1,pos+n)); run(); }
 let CURRENT_SEARCH=null;
 function getSavedSearches(){try{return JSON.parse(localStorage.getItem('quran_saved_searches_v1'))||[];}catch(e){return [];}}
 function drawSavedSearches(){let list=getSavedSearches();let w=document.getElementById('savedWrap');if(!list.length){w.innerHTML='';return;}w.innerHTML='<div style="font-size:13px;color:#777;margin:10px 0 4px">💾 Мои поиски — нажми, чтобы открыть готовые аяты:</div><div class="saved">'+list.map((s,i)=>`<div class="chip" onclick="openSavedSearch(${i})">📂 ${esc(s.name)} (${s.ids.length}) <span class="del" onclick="event.stopPropagation();deleteSavedSearch(${i})">❌</span></div>`).join('')+'</div>';}
 function saveCurrentSearch(){if(!CURRENT_SEARCH||!CURRENT_SEARCH.ids.length){alert('Сначала найди аяты, потом сохраняй');return;}let def=CURRENT_SEARCH.q||'';let name=prompt('Как назвать этот поиск? Например: Для невесты',def);if(name===null)return;name=(name||def).trim()||def;let list=getSavedSearches();let old=list.findIndex(s=>s.name===name);let item={name:name,q:CURRENT_SEARCH.q,ids:CURRENT_SEARCH.ids.slice(),date:new Date().toISOString().slice(0,10)};if(old>=0)list[old]=item;else list.unshift(item);if(!save('quran_saved_searches_v1',list.slice(0,20))){alert('Не хватило памяти, не сохранено');return;}drawSavedSearches();alert('✅ Сохранено: '+name+' ('+item.ids.length+' аятов)');}
 function openSavedSearch(i){let list=getSavedSearches();let s=list[i];if(!s||!DATA.length)return;document.getElementById('q').value=s.q||s.name;query=parse(s.q||s.name);let items=s.ids.map(id=>DATA.find(d=>d.global===id)).filter(Boolean);CURRENT_SEARCH={q:s.q,ids:s.ids.slice()};render([['📂 '+s.name,items]],'');window.scrollTo({top:0,behavior:'smooth'});}
 function deleteSavedSearch(i){if(!confirm('Удалить этот сохранённый поиск?'))return;let list=getSavedSearches();list.splice(i,1);localStorage.setItem('quran_saved_searches_v1',JSON.stringify(list));drawSavedSearches();}
-function setupPlayer(){const $=i=>document.getElementById(i);$('sura').innerHTML=SURA.slice(1).map((n,i)=>`<option value="${i+1}">${i+1}. ${n}</option>`).join('');$('reciter').value=localStorage.getItem('quran_reciter')||'ar.alafasy';if(!$('reciter').value)$('reciter').value='ar.alafasy';AUDIO.ar=$('reciter').value;$('reciter').onchange=e=>{AUDIO.ar=e.target.value;localStorage.setItem('quran_reciter',AUDIO.ar);if(queue.length&&!paused)run();};$('sleep').onchange=e=>{clearTimeout(sleepTimer);let m=+e.target.value;if(m)sleepTimer=setTimeout(()=>{stopSpeak();$('sleep').value='0';$('status').textContent='😴 Таймер сна: чтение остановлено';},m*60000);};const first=()=>DATA.findIndex(d=>d.s===+$('sura').value&&d.a===+$('from').value);$('readBtn').onclick=()=>{let i=first();if(i<0)return alert('Нет такого аята или Коран ещё загружается');start(DATA.slice(i));};$('learnBtn').onclick=()=>{let list=DATA.filter(d=>d.s===+$('sura').value&&d.a>=+$('from').value&&d.a<=+$('to').value);if(!list.length)return alert('Проверь номера аятов');start(list,Math.max(1,+$('times').value||1));};$('lastBtn').onclick=()=>{let i=DATA.findIndex(d=>d.global===+localStorage.getItem('quran_last'));if(i<0)return alert('Пока нечего продолжать');start(DATA.slice(i));};$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('end').onclick=stopSpeak;$('pause').onclick=()=>{if(paused)return run();paused=true;stopSound();$('pause').textContent='▶';};}
-function shareAyah(global){let d=DATA.find(x=>x.global===global);if(!d)return;let txt=`📖 Коран • Сура ${d.s} «${SURA[d.s]}» • Аят ${d.a}\n\n${d.ar}\n\n${d.ru}\n\n${d.kz?d.kz+'\n\n':''}Читать и искать аяты: https://turan01kaz.github.io/quran-search/`;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');}
-function isKazakhCyrillic(t){if(!t)return false;let cyr=(t.match(/[а-яәғқңөұүһіА-ЯӘҒҚҢӨҰҮҺІ]/g)||[]).length;let arab=(t.match(/[\u0600-\u06FF]/g)||[]).length;return cyr>5&&cyr>arab;}
-function cleanHtml(t){return String(t||'').replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim();}
-async function loadKz(){
-try{let kz1=await fetch('https://api.alquran.cloud/v1/quran/kk.khalifahaltai').then(r=>r.json()).catch(()=>null);if(kz1&&kz1.data){DATA.forEach(d=>{let t=kz1.data.surahs[d.s-1]?.ayahs.find(x=>x.numberInSurah===d.a)?.text||'';if(isKazakhCyrillic(t))d.kz=t;});}}catch(e){}
-if(!DATA[0].kz){try{let kz2=await fetch('https://api.alquran.cloud/v1/quran/kk.kazakh').then(r=>r.json()).catch(()=>null);if(kz2&&kz2.data){DATA.forEach(d=>{let t=kz2.data.surahs[d.s-1]?.ayahs.find(x=>x.numberInSurah===d.a)?.text||'';if(isKazakhCyrillic(t))d.kz=t;});}}catch(e){}}
-if(!DATA[0].kz){try{document.getElementById('status').textContent='Казахский качаю с Quran.com...';let all=await Promise.all(Array.from({length:114},(_,i)=>i+1).map(n=>fetch('https://api.quran.com/api/v4/quran/translations/222?chapter_number='+n).then(r=>r.json()).catch(()=>null)));all.forEach(ch=>{if(!ch||!ch.translations)return;ch.translations.forEach(tr=>{let parts=String(tr.verse_key||'').split(':');let s=+parts[0],a=+parts[1];let t=cleanHtml(tr.text);let d=DATA.find(x=>x.s===s&&x.a===a);if(d&&isKazakhCyrillic(t))d.kz=t;});});}catch(e){}}
-if(!DATA[0].kz){try{let alt=await fetch('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/kaz-khalifaaltay.json').then(r=>r.json()).catch(()=>null);if(alt){let map={};if(alt.quran&&Array.isArray(alt.quran))alt.quran.forEach(v=>{map[v.chapter+':'+v.verse]=v.text;});else if(alt.chapters)alt.chapters.forEach(ch=>{(ch.verses||[]).forEach(v=>{map[ch.chapter+':'+v.verse]=v.text;});});DATA.forEach(d=>{let t=map[d.s+':'+d.a];if(t&&isKazakhCyrillic(t))d.kz=t;});}}catch(e){}}
+function setupPlayer(){
+  const $=i=>document.getElementById(i);
+  $('sura').innerHTML=SURA.slice(1).map((n,i)=>`<option value="${i+1}">${i+1}. ${n}</option>`).join('');
+  $('reciter').value=localStorage.getItem('quran_reciter')||'ar.alafasy';
+  if(!$('reciter').value) $('reciter').value='ar.alafasy';
+  AUDIO.ar=$('reciter').value;
+  $('reciter').onchange=e=>{AUDIO.ar=e.target.value; localStorage.setItem('quran_reciter',AUDIO.ar); if(queue.length&&!paused) run();};
+  $('sleep').onchange=e=>{clearTimeout(sleepTimer); let m=+e.target.value; if(m) sleepTimer=setTimeout(()=>{stopSpeak(); $('sleep').value='0'; $('status').textContent='😴 Таймер сна: чтение остановлено';},m*60000);};
+  const first=()=>DATA.findIndex(d=>d.s===+$('sura').value&&d.a===+$('from').value);
+  $('readBtn').onclick=()=>{let i=first(); if(i<0) return alert('Нет такого аята или Коран ещё загружается'); start(DATA.slice(i));};
+  $('learnBtn').onclick=()=>{let list=DATA.filter(d=>d.s===+$('sura').value&&d.a>=+$('from').value&&d.a<=+$('to').value); if(!list.length) return alert('Проверь номера аятов'); start(list,Math.max(1,+$('times').value||1));};
+  $('lastBtn').onclick=()=>{let i=DATA.findIndex(d=>d.global===+localStorage.getItem('quran_last')); if(i<0) return alert('Пока нечего продолжать'); start(DATA.slice(i));};
+  $('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1); $('end').onclick=stopSpeak;
+  $('pause').onclick=()=>{ if(paused) return run(); paused=true; stopSound(); $('pause').textContent='▶'; };
 }
-function getJson(u){return fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});}
-function finish(){let saved=save('quran_word_v10',DATA);document.getElementById('status').textContent=(saved?'✅ Сохранено офлайн: ':'⚠️ Не сохранено в память, загружено: ')+DATA.length+' аятов • Қазақша: '+DATA.filter(d=>d.kz).length;}
-async function load(){const status=document.getElementById('status');let cached=read('quran_word_v10');if(cached.length===6236){DATA=cached;status.textContent='✅ Офлайн: '+DATA.length+' аятов';let before=DATA.filter(d=>d.kz).length;if(before<6000){await loadKz();if(DATA.filter(d=>d.kz).length>before)finish();}return;}try{status.textContent='Загружаю Коран и переводы...';let[ar,ru]=await Promise.all(['quran-uthmani','ru.kuliev'].map(e=>getJson('https://api.alquran.cloud/v1/quran/'+e)));DATA=ar.data.surahs.flatMap((s,si)=>s.ayahs.map(a=>({s:s.number,a:a.numberInSurah,ar:a.text,ru:ru.data.surahs[si].ayahs.find(x=>x.numberInSurah===a.numberInSurah)?.text||'',kz:'',global:a.number})));await loadKz();finish();}catch(e){status.textContent='⚠️ Нужен интернет для первой загрузки';}}
-function read(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return[]}}
+function shareAyah(global){
+  let d = DATA.find(x=>x.global===global);
+  if(!d) return;
+  let txt = `📖 Коран • Сура ${d.s} «${SURA[d.s]}» • Аят ${d.a}\n\n${d.ar}\n\n${d.ru}\n\n${d.kz ? d.kz+'\n\n' : ''}Читать и искать аяты: https://turan01kaz.github.io/quran-search/`;
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+function isKazakhCyrillic(t){
+  if(!t) return false;
+  let cyr = (t.match(/[а-яәғқңөұүһіА-ЯӘҒҚҢӨҰҮҺІ]/g)||[]).length;
+  let arab = (t.match(/[\u0600-\u06FF]/g)||[]).length;
+  return cyr > 5 && cyr > arab;
+}
+function cleanHtml(t){ return String(t||'').replace(/<[^>]+>/g,'').replace(/&quot;/g,'"').replace(/&amp;/g,'&').trim(); }
+async function loadKz(){
+try{
+  let kz1=await fetch('https://api.alquran.cloud/v1/quran/kk.khalifahaltai').then(r=>r.json()).catch(()=>null);
+  if(kz1 && kz1.data){
+    DATA.forEach(d=>{
+      let t=kz1.data.surahs[d.s-1]?.ayahs.find(x=>x.numberInSurah===d.a)?.text||'';
+      if(isKazakhCyrillic(t)) d.kz=t;
+    });
+  }
+}catch(e){}
+if(!DATA[0].kz){
+  try{
+    let kz2=await fetch('https://api.alquran.cloud/v1/quran/kk.kazakh').then(r=>r.json()).catch(()=>null);
+    if(kz2 && kz2.data){
+      DATA.forEach(d=>{
+        let t=kz2.data.surahs[d.s-1]?.ayahs.find(x=>x.numberInSurah===d.a)?.text||'';
+        if(isKazakhCyrillic(t)) d.kz=t;
+      });
+    }
+  }catch(e){}
+}
+if(!DATA[0].kz){
+  try{
+    document.getElementById('status').textContent='Казахский качаю с Quran.com...';
+    let all = await Promise.all(Array.from({length:114},(_,i)=>i+1).map(n=>
+      fetch('https://api.quran.com/api/v4/quran/translations/222?chapter_number='+n).then(r=>r.json()).catch(()=>null)
+    ));
+    all.forEach(ch=>{
+      if(!ch || !ch.translations) return;
+      ch.translations.forEach(tr=>{
+        let parts = String(tr.verse_key||'').split(':');
+        let s=+parts[0], a=+parts[1];
+        let t=cleanHtml(tr.text);
+        let d=DATA.find(x=>x.s===s && x.a===a);
+        if(d && isKazakhCyrillic(t)) d.kz=t;
+      });
+    });
+  }catch(e){}
+}
+if(!DATA[0].kz){
+  try{
+    let alt=await fetch('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/kaz-khalifaaltay.json').then(r=>r.json()).catch(()=>null);
+    if(alt){
+      let map={};
+      if(alt.quran && Array.isArray(alt.quran)) alt.quran.forEach(v=>{ map[v.chapter+':'+v.verse]=v.text; });
+      else if(alt.chapters) alt.chapters.forEach(ch=>{ (ch.verses||[]).forEach(v=>{ map[ch.chapter+':'+v.verse]=v.text; }); });
+      DATA.forEach(d=>{ let t=map[d.s+':'+d.a]; if(t && isKazakhCyrillic(t)) d.kz=t; });
+    }
+  }catch(e){}
+}
+}
+function getJson(u){return fetch(u).then(r=>{if(!r.ok) throw new Error(r.status); return r.json();});}
+function finish(){
+  let saved=save('quran_word_v10',DATA);
+  document.getElementById('status').textContent=(saved?'✅ Сохранено офлайн: ':'⚠️ Не сохранено в память, загружено: ')+DATA.length+' аятов • Қазақша: '+DATA.filter(d=>d.kz).length;
+}
+async function load(){
+  const status=document.getElementById('status');
+  let cached=read('quran_word_v10');
+  if(cached.length===6236){
+    DATA=cached; status.textContent='✅ Офлайн: '+DATA.length+' аятов';
+    let before=DATA.filter(d=>d.kz).length;
+    if(before<6000){ await loadKz(); if(DATA.filter(d=>d.kz).length>before) finish(); }
+    return;
+  }
+  try{
+    status.textContent='Загружаю Коран и переводы...';
+    let [ar,ru]=await Promise.all(['quran-uthmani','ru.kuliev'].map(e=>getJson('https://api.alquran.cloud/v1/quran/'+e)));
+    DATA=ar.data.surahs.flatMap((s,si)=>s.ayahs.map(a=>({s:s.number,a:a.numberInSurah,ar:a.text,ru:ru.data.surahs[si].ayahs.find(x=>x.numberInSurah===a.numberInSurah)?.text||'',kz:'',global:a.number})));
+    await loadKz(); finish();
+  }catch(e){status.textContent='⚠️ Нужен интернет для первой загрузки';}
+}
+function read(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return []}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function norm(t){return t.toLowerCase().replace(/ё/g,'е')}
 function tokens(t){return norm(t).match(/[а-яәғқңөұүһі]+/g)||[]}
-function setLang(l){SHOW[l]=!SHOW[l];save('quran_show_v10',SHOW);updateLangBtns();if(shown.length)draw();}
-function showAll(){SHOW={ar:true,ru:true,kz:true};save('quran_show_v10',SHOW);updateLangBtns();if(shown.length)draw();}
-function updateLangBtns(){['ar','ru','kz'].forEach(k=>document.getElementById('btn-'+k).className='mini '+(SHOW[k]?'on':'off'));}
-try{let s=JSON.parse(localStorage.getItem('quran_show_v10')||'null');if(s)SHOW=s;updateLangBtns();}catch(e){}
+function setLang(l){
+  SHOW[l]=!SHOW[l];
+  save('quran_show_v10',SHOW); updateLangBtns();
+  if(shown.length) draw();
+}
+function showAll(){ SHOW={ar:true,ru:true,kz:true}; save('quran_show_v10',SHOW); updateLangBtns(); if(shown.length) draw(); }
+function updateLangBtns(){
+  ['ar','ru','kz'].forEach(k=>document.getElementById('btn-'+k).className='mini '+(SHOW[k]?'on':'off'));
+}
+try{let s=JSON.parse(localStorage.getItem('quran_show_v10')||'null'); if(s) SHOW=s; updateLangBtns();}catch(e){}
 const SYN=[
  {name:'терпение',re:/^(по|с|вы|пре)?терп(ени|елив|ел|ит|ят|ишь|им|и$|ите|еть|ев|лю)|^сабр|^стойк|^стоек|^выдерж/,kz:/^шыдам|^сабыр|^төз/},
  {name:'родители',re:/^родител|^мат(ь|ери|ерью|ерей|ерям|ерями|ерях)$|^отец$|^отц(а|у|ы|ом|ов|ам|ами|ах|е)$|^(мам|пап)(а|ы|е|у|ой)$/,kz:/^(ата|ана)(м|ң|сы|мыз|ға|ны|ның|лар[а-яәғқңөұүһі]*)?$|^әке|^шеше/},
@@ -187,32 +371,73 @@ const SYN=[
 ];
 const STOP=new Set('и в во на о об про не ни а но что как к ко с со у по за из от до для же ли бы то это'.split(' '));
 const END='иями ями ами ией иям ием иях ого его ому ему ыми ими ешь ете ите йте ишь ала ила ыла ена ать ять еть ить уть ет ит ют ут ат ят ал ял ил ыл ел ла ло ли ий ый ой ей ая яя ое ее ые ие ых их ую юю ом ем ам ям ах ях ов ев ью ия ья ию ть а я о е и ы у ю ь й'.split(' ').sort((x,y)=>y.length-x.length);
-function stem(w){w=norm(w).replace(/(ся|сь)$/,'');let tel=w.match(/^(.{2,}тел)(ь|и|ей|я|ю|ем|ям|ями|ях)$/);if(tel)return tel[1];let e=END.find(e=>w.endsWith(e)&&w.length-e.length>=3);if(e)w=w.slice(0,-e.length);return w.replace(/ь$/,'').replace(/нн$/,'н');}
-function parse(q){let all=tokens(q),words=all.filter(w=>!STOP.has(w));if(!words.length)words=all;return{phrase:all.join(' '),terms:words.map(w=>({w,st:stem(w),isKz:/[әғқңөұүһі]/.test(w),syn:SYN.find(g=>g.name===w||g.re.test(w)||(g.kz&&g.kz.test(w)))}))};}
+function stem(w){
+  w=norm(w).replace(/(ся|сь)$/,'');
+  let tel=w.match(/^(.{2,}тел)(ь|и|ей|я|ю|ем|ям|ями|ях)$/); if(tel) return tel[1];
+  let e=END.find(e=>w.endsWith(e)&&w.length-e.length>=3);
+  if(e) w=w.slice(0,-e.length);
+  return w.replace(/ь$/,'').replace(/нн$/,'н');
+}
+function parse(q){
+  let all=tokens(q), words=all.filter(w=>!STOP.has(w));
+  if(!words.length) words=all;
+  return {phrase:all.join(' '),terms:words.map(w=>({w,st:stem(w),isKz:/[әғқңөұүһі]/.test(w),syn:SYN.find(g=>g.name===w||g.re.test(w)||(g.kz&&g.kz.test(w)))}))};
+}
 function level(word,t){
-  if(EXACT) return word===t.w?3:0;
-  if(word===t.w)return 3;
-  if(t.w.length>3&&stem(word)===t.st)return 2;
-  if(t.isKz&&t.w.length>3&&word.startsWith(t.w))return 2;
-  if(t.syn&&(t.syn.re.test(word)||(t.syn.kz&&t.syn.kz.test(word))))return 1;
+  if(EXACT) return word===t.w ? 3 : 0;
+  if(word===t.w) return 3;
+  if(t.w.length>3&&stem(word)===t.st) return 2;
+  if(t.isKz&&t.w.length>3&&word.startsWith(t.w)) return 2;
+  if(t.syn&&(t.syn.re.test(word)||(t.syn.kz&&t.syn.kz.test(word)))) return 1;
   return t.fuzzy&&similar(word,t)?0.5:0;
 }
-function dist(a,b){let d=[[...Array(b.length+1).keys()]];for(let i=1;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);}}return d[a.length][b.length];}
-function similar(word,t){let n=t.w.length,max=n>=7?2:1;if(n<4||Math.abs(word.length-n)>3)return false;if(Math.abs(word.length-n)<=max&&dist(word,t.w)<=max)return true;let s=stem(word);return s.length>=4&&t.st.length>=4&&dist(s,t.st)<=1;}
+function dist(a,b){
+  let d=[[...Array(b.length+1).keys()]];
+  for(let i=1;i<=a.length;i++){
+    d[i]=[i];
+    for(let j=1;j<=b.length;j++){
+      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+    }
+  }
+  return d[a.length][b.length];
+}
+function similar(word,t){
+  let n=t.w.length, max=n>=7?2:1;
+  if(n<4||Math.abs(word.length-n)>3) return false;
+  if(Math.abs(word.length-n)<=max&&dist(word,t.w)<=max) return true;
+  let s=stem(word);
+  return s.length>=4&&t.st.length>=4&&dist(s,t.st)<=1;
+}
 let shown=[],limit=50,query=null,similarWords=[];
 function search(q){
-  q=(q||'').trim();if(!q)return;
+  q=(q||'').trim(); if(!q) return;
   similarWords=[];
-  let m=q.match(/(\d+)\s*[:.,]\s*(\d+)/),groups;
-  if(m){query=null;groups=[['Аят по номеру',DATA.filter(x=>x.s==+m[1]&&x.a==+m[2])]];}
-  else{
+  let m=q.match(/(\d+)\s*[:.,]\s*(\d+)/), groups;
+  if(m){
+    query=null;
+    groups=[['Аят по номеру',DATA.filter(x=>x.s==+m[1]&&x.a==+m[2])]];
+  }else{
     query=parse(q);
-    if(!query.terms.length)return render([],'Напиши слово по-русски / қазақша или номер, например 2:153');
+    if(!query.terms.length) return render([],'Напиши слово по-русски / қазақша или номер, например 2:153');
     let rows=DATA.map(d=>({d,ru:tokens(d.ru),kz:tokens(d.kz||'')}));
-    let vocab=new Set();rows.forEach(r=>{r.ru.forEach(w=>vocab.add(w));r.kz.forEach(w=>vocab.add(w));});
-    let maps=query.terms.map(t=>{let map=new Map();const scan=()=>vocab.forEach(w=>{let l=level(w,t);if(l)map.set(w,l);});scan();if(!EXACT&&!map.size){t.fuzzy=true;scan();similarWords.push(...[...map.keys()].slice(0,6));}return map;});
+    let vocab=new Set(); rows.forEach(r=>{r.ru.forEach(w=>vocab.add(w)); r.kz.forEach(w=>vocab.add(w));});
+    let maps=query.terms.map(t=>{
+      let map=new Map();
+      const scan=()=>vocab.forEach(w=>{let l=level(w,t); if(l) map.set(w,l);});
+      scan();
+      if(!EXACT && !map.size){t.fuzzy=true; scan(); similarWords.push(...[...map.keys()].slice(0,6));}
+      return map;
+    });
     let exact=[],full=[],part=[];
-    rows.forEach(({d,ru,kz})=>{let lv=maps.map(m=>{let best=0;for(const w of ru)best=Math.max(best,m.get(w)||0);for(const w of kz)best=Math.max(best,m.get(w)||0);return best;});let hit=lv.filter(x=>x).length;if(!hit)return;let item={d,hit,score:lv.reduce((x,y)=>x+y,0)};if((' '+ru.join(' ')+' ').includes(' '+query.phrase+' ')||(' '+kz.join(' ')+' ').includes(' '+query.phrase+' '))exact.push(item);else(hit===query.terms.length?full:part).push(item);});
+    rows.forEach(({d,ru,kz})=>{
+      let lv=maps.map(m=>{let best=0; for(const w of ru) best=Math.max(best,m.get(w)||0); for(const w of kz) best=Math.max(best,m.get(w)||0); return best;});
+      let hit=lv.filter(x=>x).length;
+      if(!hit) return;
+      let item={d,hit,score:lv.reduce((x,y)=>x+y,0)};
+      if((' '+ru.join(' ')+' ').includes(' '+query.phrase+' ')||(' '+kz.join(' ')+' ').includes(' '+query.phrase+' ')) exact.push(item);
+      else (hit===query.terms.length?full:part).push(item);
+    });
     let sort=l=>l.sort((x,y)=>y.hit-x.hit||y.score-x.score||x.d.global-y.d.global).map(i=>i.d);
     let one=query.terms.length===1;
     groups=[['Точное совпадение',sort(exact)],[one?'Другие формы и синонимы':'Все слова в одном аяте',sort(full)],['Частичное совпадение',sort(part)]];
@@ -221,24 +446,35 @@ function search(q){
   render(groups,DATA.length?'':'Коран ещё загружается, попробуй через несколько секунд');
   CURRENT_SEARCH=shown.length&&DATA.length?{q,ids:shown.flatMap(g=>g[1].map(d=>d.global))}:null;
 }
-function highlight(text){if(!text)return'';return text.split(/([А-Яа-яЁёӘҒҚҢӨҰҮҺІәғқңөұүһі]+)/).map((p,i)=>i%2&&query&&query.terms.some(t=>level(norm(p),t))?'<mark>'+p+'</mark>':esc(p)).join('');}
-function render(groups,message){shown=groups.filter(g=>g[1]&&g[1].length);limit=50;if(message||!shown.length){document.getElementById('out').innerHTML='<p style="text-align:center;color:#888;padding:20px">'+(message||'Ничего не найдено 😔<br>Попробуй другое слово')+'</p>';return;}draw();}
+function highlight(text){
+  if(!text) return '';
+  return text.split(/([А-Яа-яЁёӘҒҚҢӨҰҮҺІәғқңөұүһі]+)/).map((p,i)=>i%2&&query&&query.terms.some(t=>level(norm(p),t))?'<mark>'+p+'</mark>':esc(p)).join('');
+}
+function render(groups,message){
+  shown=groups.filter(g=>g[1]&&g[1].length); limit=50;
+  if(message||!shown.length){document.getElementById('out').innerHTML='<p style="text-align:center;color:#888;padding:20px">'+(message||'Ничего не найдено 😔<br>Попробуй другое слово')+'</p>';return;}
+  draw();
+}
 function draw(){
-  let total=shown.reduce((n,g)=>n+g[1].length,0),left=limit,fav=read('quran_fav_v1');
+  let total=shown.reduce((n,g)=>n+g[1].length,0), left=limit, fav=read('quran_fav_v1');
   let html='';
-  if(similarWords.length)html+=`<div class="suggest">Точного слова нет, показаны похожие: <b>${esc(similarWords.join(', '))}</b></div>`;
+  if(similarWords.length) html+=`<div class="suggest">Точного слова нет, показаны похожие: <b>${esc(similarWords.join(', '))}</b></div>`;
   html+=`<div class="count">${query?'Найдено в':'Аятов:'} <b>${total}</b>${query?' аятах':''}</div><div class="tools"><button data-act="listen-all">▶ Слушать всё (${total})</button></div>`;
-  shown.forEach(([title,list])=>{if(left<=0)return;html+=`<h2>${title}: ${list.length}</h2>`+list.slice(0,left).map(d=>card(d,fav.includes(d.global))).join('');left-=list.length;});
-  if(total>limit)html+=`<button class="more" data-act="more">Показать ещё (${total-limit})</button>`;
+  shown.forEach(([title,list])=>{
+    if(left<=0) return;
+    html+=`<h2>${title}: ${list.length}</h2>`+list.slice(0,left).map(d=>card(d,fav.includes(d.global))).join('');
+    left-=list.length;
+  });
+  if(total>limit) html+=`<button class="more" data-act="more">Показать ещё (${total-limit})</button>`;
   document.getElementById('out').innerHTML=html;
-  if(HIDE_BTNS){document.querySelectorAll('.card .row').forEach(r=>{r.style.display='none';});}
+  if(HIDE_BTNS){ document.querySelectorAll('.card .row').forEach(r=>{r.style.display='none';}); }
 }
 function card(d,isFav){return `
 <div class="card">
 <div class="meta">Сура ${d.s} «${SURA[d.s]}» • Аят ${d.a} • ${d.s}:${d.a}</div>
-${SHOW.ar?`<div class="ar">${esc(d.ar)}</div>`:''}
-${SHOW.ru?`<div class="ru">${highlight(d.ru)}</div>`:''}
-${SHOW.kz&&d.kz?`<div class="kz"><b>🇰🇿</b> ${highlight(d.kz)}</div>`:''}
+${SHOW.ar ? `<div class="ar">${esc(d.ar)}</div>` : ''}
+${SHOW.ru ? `<div class="ru">${highlight(d.ru)}</div>` : ''}
+${SHOW.kz && d.kz ? `<div class="kz"><b>🇰🇿</b> ${highlight(d.kz)}</div>` : ''}
 <div class="row" data-id="${d.global}">
   <button data-act="play" title="Арабский">🇸🇦 🔊</button>
   <button data-act="speak-ru" title="Русский">🇷🇺 🔊</button>
@@ -254,33 +490,114 @@ ${SHOW.kz&&d.kz?`<div class="kz"><b>🇰🇿</b> ${highlight(d.kz)}</div>`:''}
   <a target="_blank" href="https://quran.com/${d.s}/${d.a}" title="quran.com">🔗</a>
 </div>
 </div>`}
-function drawTools(){document.getElementById('favBtn').textContent='⭐ ('+read('quran_fav_v1').length+')';let hist=read('quran_hist_v1');document.getElementById('hist').innerHTML=hist.length?'<span class="hist">Недавние:</span>'+hist.map(t=>`<div class="chip" data-q="${esc(t)}">${esc(t)}</div>`).join(''):'';}
-function showFav(){let fav=read('quran_fav_v1');query=null;render([['⭐ Избранное',fav.map(id=>DATA.find(d=>d.global===id)).filter(Boolean)]],fav.length?'':'Пока пусто. Нажми «⭐» на карточке аята');}
+function drawTools(){
+  document.getElementById('favBtn').textContent='⭐ ('+read('quran_fav_v1').length+')';
+  let hist=read('quran_hist_v1');
+  document.getElementById('hist').innerHTML=hist.length?'<span class="hist">Недавние:</span>'+hist.map(t=>`<div class="chip" data-q="${esc(t)}">${esc(t)}</div>`).join(''):'';
+}
+function showFav(){
+  let fav=read('quran_fav_v1'); query=null;
+  render([['⭐ Избранное',fav.map(id=>DATA.find(d=>d.global===id)).filter(Boolean)]],fav.length?'':'Пока пусто. Нажми «⭐» на карточке аята');
+}
 document.getElementById('out').onclick=e=>{
-  let b=e.target.closest('[data-act]');if(!b)return;
+  let b=e.target.closest('[data-act]'); if(!b) return;
   if(b.dataset.act==='more'){limit+=50;draw();return;}
   if(b.dataset.act==='listen-all'){start(shown.flatMap(g=>g[1]));return;}
-  let d=DATA.find(x=>x.global===+b.parentElement.dataset.id);if(!d)return;
+  let d=DATA.find(x=>x.global===+b.parentElement.dataset.id);
+  if(!d) return;
   const langs={play:['ar'],'speak-ru':['ru'],'play-kz':['kz'],'play-all':['ar','ru','kz'].filter(l=>SHOW[l])}[b.dataset.act];
-  if(langs)start([d],1,b.dataset.act==='play-all'?null:langs);
-  if(b.dataset.act==='from')start(DATA.slice(DATA.indexOf(d)));
-  if(b.dataset.act==='stop')stopSpeak();
-  if(b.dataset.act==='share')shareAyah(d.global);
-  if(b.dataset.act==='copy')navigator.clipboard.writeText(`${d.s}:${d.a}\n${d.ar}\n${d.ru}\n${d.kz||''}`).then(()=>b.textContent='✅');
-  if(b.dataset.act==='fav'){let fav=read('quran_fav_v1'),on=!fav.includes(d.global);save('quran_fav_v1',on?[...fav,d.global]:fav.filter(id=>id!==d.global));b.classList.toggle('on',on);b.textContent=on?'★':'⭐';drawTools();}
+  if(langs) start([d],1,b.dataset.act==='play-all'?null:langs);
+  if(b.dataset.act==='from') start(DATA.slice(DATA.indexOf(d)));
+  if(b.dataset.act==='stop') stopSpeak();
+  if(b.dataset.act==='share') shareAyah(d.global);
+  if(b.dataset.act==='copy') navigator.clipboard.writeText(`${d.s}:${d.a}\n${d.ar}\n${d.ru}\n${d.kz||''}`).then(()=>b.textContent='✅');
+  if(b.dataset.act==='fav'){
+    let fav=read('quran_fav_v1'), on=!fav.includes(d.global);
+    save('quran_fav_v1',on?[...fav,d.global]:fav.filter(id=>id!==d.global));
+    b.classList.toggle('on',on); b.textContent=on?'★':'⭐'; drawTools();
+  }
 };
-document.getElementById('hist').onclick=e=>{let q=e.target.dataset.q;if(q){document.getElementById('q').value=q;search(q);}};
+document.getElementById('hist').onclick=e=>{let q=e.target.dataset.q; if(q){document.getElementById('q').value=q; search(q);}};
 document.getElementById('favBtn').onclick=showFav;
 drawTools();
 let topics=["терпение","шыдамдылық","родители","прощение","благодарность","рай","молитва","вера"];
 document.getElementById('chips').innerHTML=topics.map(t=>`<div class="chip" onclick="document.getElementById('q').value='${t}';search('${t}')">${t}</div>`).join('');
-document.getElementById('go').onclick=()=>search(document.getElementById('q').value);
 document.getElementById('q').addEventListener('keydown',e=>{if(e.key==='Enter')search(e.target.value)});
-document.getElementById('mic').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Голос в Chrome на Android');return;}let r=new SR();r.lang='ru-RU';r.onresult=e=>{let t=e.results[0][0].transcript;document.getElementById('q').value=t;search(t);};r.start();};
+let MIC_LANG = localStorage.getItem('quran_mic_lang') || 'auto';
+let micBusy = false;
+function setMicLang(v){
+  MIC_LANG = v;
+  localStorage.setItem('quran_mic_lang', v);
+  document.getElementById('micAuto').className = 'mini big ' + (v==='auto' ? 'on' : 'off');
+  document.getElementById('micRu').className = 'mini big ' + (v==='ru' ? 'on' : 'off');
+  document.getElementById('micKz').className = 'mini big ' + (v==='kz' ? 'on' : 'off');
+  document.getElementById('micAr').className = 'mini big ' + (v==='ar' ? 'on' : 'off');
+}
+setMicLang(MIC_LANG);
+setMode(EXACT);
+function startOneVoice(langCode, onDone){
+  let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR) return null;
+  let r = new SR();
+  r.lang = langCode;
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+  r.continuous = false;
+  r.onresult = e => {
+    let t = e.results[0][0].transcript;
+    if(t) onDone(t, langCode);
+  };
+  r.onerror = ()=>{};
+  r.onend = ()=>{};
+  try{ r.start(); }catch(e){ return null; }
+  return r;
+}
+function startVoice(){
+  if(micBusy) return;
+  let SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert('Голос работает в Chrome на Android'); return; }
+  micBusy = true;
+  document.getElementById('status').textContent = '🎤 Слушаю... говори RU / KZ / AR';
+  document.getElementById('mic').textContent = '🔴';
+  let langs = [];
+  if(MIC_LANG === 'auto') langs = ['ru-RU', 'kk-KZ', 'ar-SA'];
+  else if(MIC_LANG === 'kz') langs = ['kk-KZ'];
+  else if(MIC_LANG === 'ar') langs = ['ar-SA'];
+  else langs = ['ru-RU'];
+  let recs = [];
+  let done = false;
+  function finish(text){
+    if(done) return;
+    done = true;
+    recs.forEach(r => { try{ r.abort(); }catch(e){} });
+    micBusy = false;
+    document.getElementById('mic').textContent = '🎤';
+    document.getElementById('status').textContent = '✅ Понял: ' + text;
+    document.getElementById('q').value = text;
+    search(text);
+  }
+  langs.forEach(l => {
+    let r = startOneVoice(l, finish);
+    if(r) recs.push(r);
+  });
+  setTimeout(()=>{
+    if(!done){
+      done = true;
+      recs.forEach(r => { try{ r.abort(); }catch(e){} });
+      micBusy = false;
+      document.getElementById('mic').textContent = '🎤';
+      document.getElementById('status').textContent = '😔 Не услышал, попробуй ещё раз';
+    }
+  }, 8000);
+}
+document.getElementById('mic').onclick = startVoice;
 setupPlayer();
 drawSavedSearches();
-['panelBox','topicsBox'].forEach(id=>{const box=document.getElementById(id),key='quran_open_'+id;try{let v=localStorage.getItem(key);if(v!==null)box.open=v==='1';}catch(e){}box.addEventListener('toggle',()=>{try{localStorage.setItem(key,box.open?'1':'0');}catch(e){}});});
-setMode(EXACT);
+['panelBox','topicsBox'].forEach(id=>{
+  const box=document.getElementById(id), key='quran_open_'+id;
+  try{let v=localStorage.getItem(key); if(v!==null) box.open=v==='1';}catch(e){}
+  box.addEventListener('toggle',()=>{try{localStorage.setItem(key,box.open?'1':'0');}catch(e){}});
+});
 load();
 </script><script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
