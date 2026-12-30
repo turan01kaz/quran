@@ -1,17 +1,14 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Поиск аятов</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f5f1e6;color:#222;padding:0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#f5f1e6;color:#222;padding:12px}
 body.dark{background:#121212;color:#eee}
-/* ЖЁЛТАЯ СТРОКА СОСТОЯНИЯ */
-.status{background:#FFD400;color:#111;text-align:center;padding:8px;font-weight:800;font-size:14px}
-.top{max-width:600px;margin:0 auto;padding:10px;position:sticky;top:0;background:#f5f1e6;z-index:10}
-body.dark .top{background:#121212}
-h1{text-align:center;font-size:21px;margin:6px 0}
-.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.top{max-width:600px;margin:0 auto;position:sticky;top:0;background:inherit;padding:8px 0;z-index:10}
+h1{text-align:center;font-size:22px;margin:4px 0}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin:8px 0}
 button{border:0;border-radius:999px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;background:#ddd}
 body.dark button{background:#333;color:#fff}
 button.on{background:#0a7a42!important;color:#fff!important}
-input{width:100%;padding:14px;border-radius:14px;border:2px solid #FFD400;font-size:17px;background:#fff;outline:none}
-body.dark input{background:#222;color:#fff}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #ccc;font-size:16px;background:#fff;outline:none}
+body.dark input{background:#222;color:#fff;border-color:#444}
 .card{max-width:600px;margin:10px auto;background:#fff;border-radius:16px;padding:16px}
 body.dark .card{background:#1e1e1e}
 .arabic{font-size:28px;text-align:right;line-height:2;direction:rtl;font-family:serif}
@@ -21,9 +18,14 @@ body.dark .trans{color:#bbb}
 .small{font-size:13px;color:#888;text-align:center}
 .tag{display:inline-block;background:#eee;border-radius:999px;padding:7px 12px;font-size:13px;margin:3px;cursor:pointer}
 body.dark .tag{background:#333}
-.listenBtn{background:#FFD400!important;color:#111!important}
+/* ПЕРЕКЛЮЧАТЕЛЬ - как ты просил */
+.switch{position:relative;width:56px;height:30px;background:#ccc;border-radius:999px;cursor:pointer;flex-shrink:0}
+.switch:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s}
+.switch.on{background:#0a7a42}
+.switch.on:before{left:29px}
+#extraPanel{display:none}
+#extraPanel.open{display:block}
 </style></head><body>
-<div class="status">📖 ПОИСК АЯТОВ • AR • RU • KZ</div>
 <div class="top">
 <h1>🔍 Поиск аятов</h1>
 <input id="search" placeholder="Напиши слово... терпение, сабыр, помощь, рай" oninput="render()">
@@ -34,11 +36,13 @@ body.dark .tag{background:#333}
 <button id="lAll" onclick="setLang('all')">Все</button>
 </div>
 <div class="row">
-<button onclick="toggleTheme()">🌙 Тёмный</button>
+<span style="font-size:14px">☀️</span><div class="switch" id="themeSwitch" onclick="toggleTheme()"></div><span style="font-size:14px">🌙</span>
 <button onclick="changeFont(-2)">А-</button>
 <button onclick="changeFont(2)">А+</button>
-<button class="listenBtn" onclick="listenAll()">🔊 Слушать всё подряд</button>
+<button onclick="toggleExtra()" id="toggleBtn">▼ Дополнительно</button>
 </div>
+<div id="extraPanel">
+<div class="row"><button onclick="listenAll()" style="background:#FFD400;color:#111">🔊 Слушать всё подряд</button></div>
 <div style="text-align:center" id="lastBox"></div>
 <div style="text-align:center">
 <span class="tag" onclick="setQ('терпение')">терпение</span>
@@ -48,11 +52,12 @@ body.dark .tag{background:#333}
 <span class="tag" onclick="setQ('рай')">рай</span>
 <span class="tag" onclick="setQ('защита')">защита</span>
 </div>
+</div>
 <p class="small">Напиши слово — выйдет только аят</p>
 </div>
-<div id="list" style="padding:0 12px 20px"></div>
+<div id="list"></div>
 <script>
-let lang='ar',font=28,currentFound=[];
+let lang='ar',font=28,currentFound=[],extraOpen=false;
 let last=JSON.parse(localStorage.getItem('ayat_last')||'[]');
 let ayats=[
 {sur:"Аль-Фатиха 1:1",ar:"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",ru:"Во имя Аллаха, Милостивого, Милосердного!",kz:"Аса қамқор, ерекше мейірімді Алланың атымен!",keys:"милостивый милосердный мейірімді имя"},
@@ -70,42 +75,14 @@ let ayats=[
 {sur:"Аль-Аср 103:2",ar:"إِنَّ الْإِنسَانَ لَفِي خُسْرٍ",ru:"воистину, каждый человек в убытке,",kz:"расында, адам баласы шығынға ұшырауда,",keys:"человек адам убыток шығын"},
 {sur:"Аль-Аср 103:3",ar:"إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ",ru:"кроме тех, которые уверовали, совершали праведные деяния, заповедали друг другу истину и заповедали друг другу терпение!",kz:"иман келтіріп, ізгі амал істегендер, бір-біріне ақиқатты және сабырды өсиет еткендерден басқа.",keys:"терпение сабыр истина ақиқат вера иман дела амал"}
 ];
+function toggleExtra(){extraOpen=!extraOpen;document.getElementById('extraPanel').className=extraOpen?'open':'';document.getElementById('toggleBtn').textContent=extraOpen?'▲ Дополнительно':'▼ Дополнительно';}
 function setLang(l){lang=l;['ar','ru','kz','all'].forEach(x=>document.getElementById('l'+x[0].toUpperCase()+x.slice(1)).className='');document.getElementById('l'+(l==='all'?'All':l[0].toUpperCase()+l.slice(1))).className='on';render();}
-function toggleTheme(){document.body.classList.toggle('dark');}
+function toggleTheme(){document.body.classList.toggle('dark');document.getElementById('themeSwitch').classList.toggle('on');}
 function changeFont(d){font=Math.max(18,Math.min(38,font+d));render();}
 function setQ(q){document.getElementById('search').value=q;render();}
 function saveLast(q){last=[q,...last.filter(x=>x!==q)].slice(0,5);localStorage.setItem('ayat_last',JSON.stringify(last));showLast();}
 function showLast(){document.getElementById('lastBox').innerHTML=last.length?'<span class="small">🕘 Последний поиск: </span>'+last.map(x=>`<span class="tag" onclick="setQ('${x}')">🕘 ${x}</span>`).join(''):'';}
-function listenAll(){
-if(!currentFound.length){alert('Сначала найди аяты — напиши слово');return;}
-speechSynthesis.cancel();
-let i=0;
-function speakNext(){
-if(i>=currentFound.length)return;
-let a=currentFound[i];
-let text=lang==='kz'?a.kz:lang==='ar'?a.ru:a.ru;
-let u=new SpeechSynthesisUtterance(text);
-u.lang=lang==='kz'?'kk-KZ':'ru-RU';u.rate=0.9;
-u.onend=()=>{i++;speakNext();};
-speechSynthesis.speak(u);
-}
-speakNext();
-}
-function render(){
-let q=document.getElementById('search').value.trim().toLowerCase();
-let box=document.getElementById('list');
-if(!q){box.innerHTML='<p style="text-align:center;color:#888">👆 Напиши слово сверху<br>Например: <b>терпение</b> / <b>сабыр</b> / <b>помощь</b></p>';currentFound=[];return;}
-if(q.length>1)saveLast(document.getElementById('search').value.trim());
-let found=ayats.filter(a=>(a.ru+' '+a.kz+' '+a.keys+' '+a.sur).toLowerCase().includes(q));
-currentFound=found;
-if(!found.length){box.innerHTML='<p style="text-align:center">Не нашлось 😔<br>Попробуй: терпение, помощь, защита, рай, милостивый</p>';return;}
-box.innerHTML=found.map(a=>{
-let h=`<div class="card"><div class="meta">${a.sur}</div>`;
-if(lang==='ar'||lang==='all')h+=`<div class="arabic" style="font-size:${font}px">${a.ar}</div>`;
-if(lang==='ru'||lang==='all')h+=`<div class="trans">${a.ru}</div>`;
-if(lang==='kz'||lang==='all')h+=`<div class="trans">${a.kz}</div>`;
-return h+`</div>`;
-}).join('');
-}
+function listenAll(){if(!currentFound.length){alert('Сначала найди аяты');return;}speechSynthesis.cancel();let i=0;function next(){if(i>=currentFound.length)return;let a=currentFound[i];let u=new SpeechSynthesisUtterance(lang==='kz'?a.kz:a.ru);u.lang=lang==='kz'?'kk-KZ':'ru-RU';u.rate=0.9;u.onend=()=>{i++;next();};speechSynthesis.speak(u);}next();}
+function render(){let q=document.getElementById('search').value.trim().toLowerCase();let box=document.getElementById('list');if(!q){box.innerHTML='<p style="text-align:center;color:#888">👆 Напиши слово сверху<br>Например: <b>терпение</b> / <b>сабыр</b> / <b>помощь</b></p>';currentFound=[];return;}if(q.length>1)saveLast(document.getElementById('search').value.trim());let found=ayats.filter(a=>(a.ru+' '+a.kz+' '+a.keys+' '+a.sur).toLowerCase().includes(q));currentFound=found;if(!found.length){box.innerHTML='<p style="text-align:center">Не нашлось 😔<br>Попробуй: терпение, помощь, защита, рай</p>';return;}box.innerHTML=found.map(a=>{let h=`<div class="card"><div class="meta">${a.sur}</div>`;if(lang==='ar'||lang==='all')h+=`<div class="arabic" style="font-size:${font}px">${a.ar}</div>`;if(lang==='ru'||lang==='all')h+=`<div class="trans">${a.ru}</div>`;if(lang==='kz'||lang==='all')h+=`<div class="trans">${a.kz}</div>`;return h+`</div>`;}).join('');}
 showLast();render();
 </script></body></html>
